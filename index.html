@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>单任务计时器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eeeada;background:#061316;font:15px system-ui,"Microsoft Yahei",sans-serif;--gold:#e1c38d;--sea:#97e7d4}
+#ocean,#shade,canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+
+#shade{background:radial-gradient(ellipse,#06080600 28%,#780f21bb 88%,#250410);opacity:var(--danger,0)}
+header,footer,main{position:relative;display:flex;align-items:center;justify-content:space-between}
+header,footer{padding:0 4vw;height:82px}footer{height:64px;color:#abc0bd;font:12px monospace;letter-spacing:2px}
+header div,nav,button,.row{display:flex;align-items:center;gap:10px}
+h1{font:600 21px serif;letter-spacing:5px}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+header div svg{width:46px;height:46px;color:var(--gold);stroke-width:1}
+button,input{font:inherit;color:inherit;border:1px solid #acc6c54a;background:#071519ab;border-radius:6px;padding:11px 15px}
+button{cursor:pointer;justify-content:center;font-size:14px;transition:.2s}button:hover,.picked{color:var(--gold);border-color:var(--gold);background:#55463366}button:focus-visible,input:focus{outline:2px solid var(--sea)}
+main{flex-direction:column;justify-content:center;min-height:calc(100svh - 146px);gap:24px}
+#dial{width:clamp(290px,43vh,418px);max-width:87vw;aspect-ratio:1;position:relative;display:grid;place-content:center;text-align:center;border-radius:50%;background:radial-gradient(#021115ed 10%,#06191dbd 64%,transparent 71%)}
+#ring{position:absolute;width:100%;height:100%;inset:0;transform:rotate(-90deg);color:var(--gold)}
+#ring circle{stroke-linecap:butt}#arc{stroke:var(--sea);filter:drop-shadow(0 0 3px var(--sea))}
+#clock{font:clamp(52px,9.5vh,92px)/1.18 Georgia,serif;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#state{letter-spacing:4px;color:var(--gold);font:15px serif;margin-bottom:6px}
+#san{color:var(--sea);font:18px Georgia;letter-spacing:2px;margin-top:12px}
+#eye{width:54px;height:32px;color:var(--gold);margin:0 auto 8px}
+form,section{width:min(420px,86vw);text-align:center}
+input{width:100%;height:48px;background:#041319db}input::placeholder{color:#a3b5b7}
+.row{margin:13px 0 18px;gap:8px}.row>*{flex:1;min-width:0;padding:10px 0;height:41px;text-align:center;font-size:14px}
+.primary{background:linear-gradient(110deg,#b59460,#ebd4a6,#c4a26a);color:#19180f;width:100%;font:600 17px serif;letter-spacing:4px;height:51px;border-color:#eed4a0}
+.primary:hover{filter:brightness(1.12);background:#ead1a2;color:black}
+small{display:block;font-size:13px;color:#bccac6;margin-top:14px;letter-spacing:1px}
+h2{font:22px serif;overflow-wrap:anywhere;margin:0 0 16px}
+.link{background:none;border:none;margin:auto;padding:10px;color:#cfdbd6}
+footer button.link{margin:0;padding:0;font-size:13px}
+dialog{color:#ede7d3;background:#091c20;border:1px solid #9e916b;border-radius:10px;padding:28px;width:min(420px,90vw);line-height:1.8}
+dialog::backdrop{background:#000a}dialog button{margin:16px auto 0}article{padding:10px 0;border-bottom:1px solid #75968f44;overflow-wrap:anywhere}article small{margin:0}
+[hidden]{display:none!important}
+@media(max-width:600px){header{height:70px}nav button{padding:9px;font-size:0;gap:0}footer{letter-spacing:1px;font-size:10px}#dial{width:min(83vw,39vh)}#clock{font-size:16vw}.row>*{font-size:13px}main{min-height:calc(100svh - 134px)}}
+</style><link rel="stylesheet" href="night.css">
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<clipPath id="lid" clipPathUnits="objectBoundingBox"><path id="aperture" d="M0 .5 Q.5 .43 1 .5 Q.5 .57 0 .5Z"/></clipPath>
+<filter id="deep-sea" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+<feColorMatrix type="matrix" values=".54 .36 .10 0 0
+ .21 .60 .19 0 0
+ .14 .56 .30 0 0
+ 0 0 0 1 0"/>
+<feComponentTransfer>
+<feFuncR type="table" tableValues=".003 .009 .02 .045 .088 .155 .295 .515 .76"/>
+<feFuncG type="table" tableValues=".019 .047 .087 .15 .24 .34 .455 .631 .86"/>
+<feFuncB type="table" tableValues=".027 .049 .082 .138 .208 .295 .404 .57 .79"/>
+</feComponentTransfer>
+</filter>
+<filter id="warp" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".006 .014" numOctaves="2" seed="27" result="wave"/><feDisplacementMap in="SourceGraphic" in2="wave" scale="46" xChannelSelector="R" yChannelSelector="B"><animate attributeName="scale" values="16;66;28;54;16" dur="6s" repeatCount="indefinite"/></feDisplacementMap></filter>
+<filter id="wavetype" x="-25%" y="-50%" width="150%" height="200%"><feTurbulence baseFrequency=".025 .09" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="7"><animate attributeName="scale" values="1;10;2;7;1" dur="3s" repeatCount="indefinite"/></feDisplacementMap></filter></defs></svg>
+<div id="world"><div id="ocean"></div></div><svg id="mist" aria-hidden="true" viewBox="0 0 840 480" preserveAspectRatio="none"><defs>
+<filter id="wash" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+<feTurbulence type="fractalNoise" baseFrequency=".006 .021" seed="41" numOctaves="5" stitchTiles="stitch"/>
+<feColorMatrix values="0 0 0 0 .72 0 0 0 0 .78 0 0 0 0 .74 1.9 0 0 0 -.72"/>
+<feGaussianBlur stdDeviation="1.7"/></filter></defs><rect width="100%" height="100%" filter="url(#wash)"/></svg><div id="dust"></div><canvas></canvas><div id=shade></div><svg id="inkveil" aria-hidden="true" viewBox="0 0 840 480" preserveAspectRatio="none"><rect width="100%" height="100%" filter="url(#wash)"/></svg>
+<header><div><svg viewBox="0 0 48 48"><path d="M24 1L43 34H5Z M24 47L5 14H43Z M1 24H47M24 1V47"/><circle cx="24" cy="24" r="17"/><path fill="#051518" d="M9 24Q24 6 39 24Q24 42 9 24Z"/><circle cx="24" cy="24" r="6"/><circle cx="24" cy="24" r="2" fill="currentColor"/></svg></div>
+<nav><button id=historyBtn aria-label="任务记录"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 119 11A9 9 0 014 16M3 4v6h6M12 7v6l4 2"/></svg>任务记录</button><button id=prefs aria-label="设置"><svg viewBox="0 0 24 24"><path d="M3 5h5m4 0h9M3 12h10m4 0h4M3 19h3m4 0h11"/><circle cx="10" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="19" r="2"/></svg>设置</button></nav></header>
+<main>
+<div id=dial><svg class="orbit" viewBox="0 0 320 320"><defs><g id="tip"><path d="M160 0l4 13-4 10-4-10Z" fill="currentColor"/><path d="M146 14l14 14 14-14M136 13l24 20 24-20"/></g></defs><circle cx="160" cy="160" r="152" stroke-dasharray="4 5"/><path opacity=".19" d="M160 13L287 233H33Z M160 307L287 87H33Z M13 160L233 33V287Z M307 160L87 33V287Z"/><use href="#tip" transform="rotate(0 160 160)"/><use href="#tip" transform="rotate(90 160 160)"/><use href="#tip" transform="rotate(180 160 160)"/><use href="#tip" transform="rotate(270 160 160)"/></svg><svg id=ring viewBox="0 0 300 300"><circle cx="150" cy="150" r="147" opacity=".42" stroke-width=".6"/><circle cx="150" cy="150" r="136" pathLength="120" stroke-dasharray=".13 .87" stroke-width="8" opacity=".65"/><circle cx="150" cy="150" r="136" pathLength="12" stroke-dasharray=".025 .975" stroke-width="14"/><circle cx="150" cy="150" r="118" stroke="#455857" stroke-width="2"/><circle id=arc cx="150" cy="150" r="118" pathLength="100" stroke-width="1.6"/></svg>
+<div id="socket"><canvas id="lens" width="1000" height="1000"></canvas><svg id="eyelid" viewBox="0 0 100 100" aria-hidden="true"><path id="crease"/><path id="rim"/></svg></div>
+<div id=state aria-live=polite>理智稳定</div><div id=clock>25:00</div><div id=san>SAN 100</div></div>
+<form><label for=task><svg viewBox="0 0 24 24"><path d="M3 21l13-13M7 17Q2 5 21 2L19 9L15 10L17 12Q14 17 7 17Z"/></svg></label><input id=task placeholder="输入本次任务" maxlength=60 required aria-label="任务名称">
+<div class=row><button type=button>15 分钟</button><button type=button class=picked>25 分钟</button><button type=button>45 分钟</button><input id=minutes type=number min=1 max=720 placeholder="自定义" aria-label="自定义分钟数" title="1 至 720 分钟"></div>
+<button class=primary><svg viewBox="0 0 24 24"><path d="M6 3L20 12L6 21Z" fill="currentColor"/></svg>开始计时</button>
+<small id=hint>设定时长，按时完成即可锁定剩余理智</small></form>
+<section hidden><h2></h2><button id=finish class=primary>完成任务</button><small id=note></small><button class=link id=cancel>放弃任务</button></section>
+</main>
+<footer><span>✧　MEMENTO TEMPORIS</span><button class=link id=demo>▷　10 秒体验</button></footer>
+<dialog><div id=panel></div><button class=link onclick="this.closest('dialog').close()">关闭</button></dialog>
+<script src="gaze.js"></script><script src="ink.js"></script><script src="app.js"></script></html>
